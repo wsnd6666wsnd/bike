@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ 证道 · 电动车之巅 ⚡</title>
+    <style>
+        :root {
+            --gold: #d4a843;
+            --gold-light: #f0d68a;
+            --gold-bright: #ffcc00;
+            --red-dark: #5c1a1a;
+            --red: #a01a1a;
+            --bg: #0a0a0a;
+            --text-glow: #ffd700;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #050508;
+            background-image:
+                radial-gradient(ellipse at center, #0d0d1a 0%, #050508 70%),
+                radial-gradient(ellipse at 30% 20%, rgba(120, 40, 20, 0.25) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 60%, rgba(80, 30, 15, 0.2) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 80%, rgba(100, 50, 20, 0.18) 0%, transparent 40%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'STKaiti', 'KaiTi', '楷体', 'FangSong', '仿宋', 'Noto Serif SC', 'SimSun', '宋体', serif;
+            overflow-x: hidden;
+            cursor: default;
+            user-select: none;
+            -webkit-user-select: none;
+            position: relative;
+        }
+
+        /* 粒子Canvas */
+        #particleCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* 雷电闪烁层 */
+        .lightning-flash {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            background: transparent;
+            transition: background 0.08s ease-out;
+        }
+        .lightning-flash.active {
+            background: rgba(255, 255, 240, 0.06);
+            transition: background 0.04s ease-in;
+        }
+
+        /* 主容器 */
+        .main-container {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 2rem;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        /* 顶部标语 */
+        .top-motto {
+            text-align: center;
+            margin-bottom: 2.5rem;
+            opacity: 0;
+            animation: fadeInDown 1.2s cubic-bezier(0.23, 1, 0.32, 1) 0.3s forwards;
+        }
+        .top-motto .icon-row {
+            font-size: 2rem;
+            letter-spacing: 0.6em;
+            margin-bottom: 0.5rem;
+            animation: iconPulse 2s ease-in-out infinite;
+        }
+        .top-motto .motto-text {
+            font-size: clamp(1.2rem, 3vw, 1.8rem);
+            color: #c9a44b;
+            letter-spacing: 0.3em;
+            text-shadow:
+                0 0 15px rgba(200, 150, 50, 0.6),
+                0 0 40px rgba(200, 140, 40, 0.35),
+                0 0 80px rgba(180, 100, 30, 0.2);
+            font-weight: bold;
+        }
+        .top-motto .motto-sub {
+            font-size: 0.85rem;
+            color: #8b6b3d;
+            letter-spacing: 0.5em;
+            margin-top: 0.3rem;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+                filter: blur(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+                filter: blur(0);
+            }
+        }
+        @keyframes iconPulse {
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 0.85;
+            }
+            50% {
+                transform: scale(1.15);
+                opacity: 1;
+            }
+        }
+
+        /* 文案区域 */
+        .text-area {
+            text-align: center;
+            margin-bottom: 2rem;
+            min-height: 280px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.9rem;
+        }
+        .text-line {
+            font-size: clamp(1.6rem, 4.5vw, 2.6rem);
+            font-weight: bold;
+            letter-spacing: 0.25em;
+            color: #e8d5a3;
+            text-shadow:
+                0 0 10px rgba(240, 200, 120, 0.7),
+                0 0 30px rgba(220, 160, 60, 0.45),
+                0 0 60px rgba(200, 120, 30, 0.25),
+                0 2px 4px rgba(0, 0, 0, 0.7);
+            line-height: 1.7;
+            transition: all 0.05s ease;
+            min-height: 1.7em;
+        }
+        .text-line .char {
+            display: inline-block;
+            opacity: 0;
+            transform: translateY(18px) scale(0.6);
+            filter: blur(6px);
+            transition: all 0.18s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            will-change: transform, opacity, filter;
+        }
+        .text-line .char.revealed {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            filter: blur(0);
+        }
+        .text-line .char.reveal-flash {
+            opacity: 1;
+            transform: translateY(0) scale(1.35);
+            filter: blur(0);
+            text-shadow:
+                0 0 25px rgba(255, 220, 100, 1),
+                0 0 60px rgba(255, 180, 40, 0.9),
+                0 0 100px rgba(255, 150, 20, 0.6),
+                0 0 160px rgba(255, 200, 60, 0.4);
+            color: #fffbe6;
+            transition: all 0.08s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* 最后一行特别强调 */
+        .text-line.final-line .char.revealed {
+            color: #ffdd88;
+            text-shadow:
+                0 0 18px rgba(255, 200, 80, 0.9),
+                0 0 40px rgba(255, 160, 30, 0.6),
+                0 0 70px rgba(255, 120, 20, 0.35),
+                0 0 110px rgba(220, 80, 20, 0.25);
+        }
+        .text-line.final-line .char.reveal-flash {
+            color: #ffffff;
+            text-shadow:
+                0 0 30px rgba(255, 230, 120, 1),
+                0 0 70px rgba(255, 190, 50, 0.95),
+                0 0 120px rgba(255, 150, 20, 0.7),
+                0 0 200px rgba(255, 200, 60, 0.5);
+        }
+
+        /* 按钮容器 */
+        .btn-container {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none;
+            margin-top: 1.5rem;
+        }
+        .btn-container.visible {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        /* 证道按钮 */
+        .btn-zhengdao {
+            display: inline-block;
+            padding: 1rem 3rem;
+            font-size: clamp(1.3rem, 3.5vw, 1.8rem);
+            font-family: inherit;
+            font-weight: bold;
+            letter-spacing: 0.4em;
+            color: #1a0a00;
+            background: linear-gradient(180deg, #f0d48a 0%, #c8943e 40%, #a06b20 70%, #8b5a15 100%);
+            border: 3px solid #b8862d;
+            border-radius: 8px;
+            cursor: pointer;
+            position: relative;
+            text-shadow: 0 1px 2px rgba(255, 255, 200, 0.5);
+            box-shadow:
+                0 0 25px rgba(220, 160, 40, 0.7),
+                0 0 55px rgba(200, 130, 20, 0.45),
+                0 0 90px rgba(180, 100, 10, 0.3),
+                0 8px 24px rgba(0, 0, 0, 0.6),
+                inset 0 1px 0 rgba(255, 255, 220, 0.35),
+                inset 0 -3px 0 rgba(0, 0, 0, 0.25);
+            transition: all 0.25s ease;
+            animation: btnBreath 2.5s ease-in-out infinite;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn-zhengdao:hover {
+            transform: translateY(-3px) scale(1.04);
+            box-shadow:
+                0 0 40px rgba(240, 180, 50, 0.9),
+                0 0 75px rgba(220, 140, 25, 0.6),
+                0 0 120px rgba(200, 110, 10, 0.4),
+                0 14px 32px rgba(0, 0, 0, 0.7),
+                inset 0 1px 0 rgba(255, 255, 220, 0.4),
+                inset 0 -3px 0 rgba(0, 0, 0, 0.25);
+            color: #0a0000;
+        }
+        .btn-zhengdao:active {
+            transform: translateY(1px) scale(0.97);
+            box-shadow:
+                0 0 18px rgba(200, 140, 30, 0.6),
+                0 0 40px rgba(180, 100, 15, 0.35),
+                0 4px 12px rgba(0, 0, 0, 0.6),
+                inset 0 2px 0 rgba(0, 0, 0, 0.3),
+                inset 0 -1px 0 rgba(255, 255, 200, 0.2);
+            transition: all 0.08s ease;
+        }
+
+        @keyframes btnBreath {
+            0%,
+            100% {
+                box-shadow: 0 0 25px rgba(220, 160, 40, 0.7), 0 0 55px rgba(200, 130, 20, 0.45), 0 0 90px rgba(180, 100, 10, 0.3), 0 8px 24px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 220, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.25);
+            }
+            50% {
+                box-shadow: 0 0 38px rgba(240, 180, 50, 0.85), 0 0 70px rgba(220, 150, 30, 0.55), 0 0 110px rgba(200, 120, 15, 0.4), 0 8px 24px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 220, 0.45), inset 0 -3px 0 rgba(0, 0, 0, 0.25);
+            }
+        }
+
+        /* 按钮周围的粒子环 */
+        .btn-glow-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 120%;
+            height: 140%;
+            border-radius: 12px;
+            pointer-events: none;
+            background: transparent;
+            border: 2px solid transparent;
+            animation: ringPulse 2s ease-in-out infinite;
+            z-index: -1;
+        }
+        @keyframes ringPulse {
+            0%,
+            100% {
+                border-color: rgba(220, 160, 40, 0.15);
+                box-shadow: 0 0 30px rgba(200, 140, 30, 0.1);
+                transform: translate(-50%, -50%) scale(1);
+            }
+            50% {
+                border-color: rgba(240, 190, 60, 0.45);
+                box-shadow: 0 0 55px rgba(220, 160, 40, 0.3);
+                transform: translate(-50%, -50%) scale(1.06);
+            }
+        }
+
+        /* 视频模态弹窗 */
+        .video-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.88);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+        .video-modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .video-modal {
+            position: relative;
+            width: 90%;
+            max-width: 860px;
+            background: #111;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow:
+                0 0 60px rgba(200, 140, 30, 0.5),
+                0 0 120px rgba(180, 100, 20, 0.3),
+                0 20px 60px rgba(0, 0, 0, 0.8);
+            transform: scale(0.85);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid #5a3a1a;
+        }
+        .video-modal-overlay.active .video-modal {
+            transform: scale(1);
+        }
+        .video-modal video {
+            display: block;
+            width: 100%;
+            height: auto;
+            max-height: 80vh;
+            background: #000;
+            outline: none;
+        }
+        .video-modal-close {
+            position: absolute;
+            top: 12px;
+            right: 16px;
+            width: 40px;
+            height: 40px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #8b6b3d;
+            border-radius: 50%;
+            color: #d4a843;
+            font-size: 1.4rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            transition: all 0.2s ease;
+            line-height: 1;
+            font-family: inherit;
+        }
+        .video-modal-close:hover {
+            background: rgba(40, 15, 5, 0.9);
+            border-color: #d4a843;
+            color: #f0d48a;
+            box-shadow: 0 0 20px rgba(200, 140, 30, 0.5);
+            transform: scale(1.1);
+        }
+        .video-modal-title {
+            position: absolute;
+            top: 14px;
+            left: 20px;
+            color: #d4a843;
+            font-size: 1.1rem;
+            letter-spacing: 0.3em;
+            font-weight: bold;
+            text-shadow: 0 0 12px rgba(200, 150, 50, 0.6);
+            z-index: 9;
+            pointer-events: none;
+        }
+
+        /* 响应式 */
+        @media (max-width: 600px) {
+            .text-line {
+                font-size: 1.3rem;
+                letter-spacing: 0.18em;
+            }
+            .btn-zhengdao {
+                padding: 0.8rem 2rem;
+                font-size: 1.1rem;
+                letter-spacing: 0.3em;
+            }
+            .top-motto .motto-text {
+                font-size: 1rem;
+                letter-spacing: 0.2em;
+            }
+            .top-motto .icon-row {
+                font-size: 1.4rem;
+                letter-spacing: 0.4em;
+            }
+            .text-area {
+                gap: 0.5rem;
+                min-height: 200px;
+            }
+            .video-modal {
+                width: 95%;
+                border-radius: 6px;
+            }
+            .video-modal-close {
+                width: 34px;
+                height: 34px;
+                font-size: 1.1rem;
+                top: 8px;
+                right: 10px;
+            }
+        }
+
+        /* 隐藏的音效提示（极小） */
+        .audio-hint {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(180, 140, 80, 0.5);
+            font-size: 0.7rem;
+            letter-spacing: 0.2em;
+            z-index: 5;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.6s ease;
+        }
+        .audio-hint.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 粒子画布 -->
+    <canvas id="particleCanvas"></canvas>
+
+    <!-- 雷电闪烁层 -->
+    <div class="lightning-flash" id="lightningFlash"></div>
+
+    <!-- 主容器 -->
+    <div class="main-container">
+        <!-- 顶部中二标语 -->
+        <div class="top-motto">
+            <div class="icon-row">⚡⚡⚡</div>
+            <div class="motto-text">驾 驭 雷 电 · 证 道 成 帝</div>
+            <div class="motto-sub">—— 电动车修行实录 ——</div>
+        </div>
+
+        <!-- 文案逐字显示区域 -->
+        <div class="text-area" id="textArea">
+            <div class="text-line" id="line1"></div>
+            <div class="text-line" id="line2"></div>
+            <div class="text-line" id="line3"></div>
+            <div class="text-line final-line" id="line4"></div>
+        </div>
+
+        <!-- 按钮区域 -->
+        <div class="btn-container" id="btnContainer">
+            <div style="position: relative; display: inline-block;">
+                <div class="btn-glow-ring"></div>
+                <button class="btn-zhengdao" id="btnZhengdao" title="见证大帝证道">
+                    ⚡ 看大帝证道 ⚡
+                </button>
+            </div>
+        </div>
+
+        <!-- 音频提示 -->
+        <div class="audio-hint" id="audioHint">🎵 点击任意位置开启仙乐</div>
+    </div>
+
+    <!-- 视频模态弹窗 -->
+    <div class="video-modal-overlay" id="videoOverlay">
+        <div class="video-modal">
+            <div class="video-modal-title">⚡ 大帝证道 · 电动车之巅 ⚡</div>
+            <button class="video-modal-close" id="btnCloseVideo" title="关闭">✕</button>
+            <video id="videoPlayer" controls preload="metadata" playsinline>
+                <!--
+                ========================================
+                🔴 重要：请将你的视频文件命名为 zhengdao.mp4
+                   并放在与本HTML文件相同的目录下。
+                   支持的格式：MP4 (H.264编码最佳)
+                ========================================
+                -->
+                <source src="./zhengdao.mp4" type="video/mp4">
+                您的浏览器不支持视频播放，请检查视频文件是否存在。
+            </video>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ==================== DOM 元素 ====================
+            const textArea = document.getElementById('textArea');
+            const line1 = document.getElementById('line1');
+            const line2 = document.getElementById('line2');
+            const line3 = document.getElementById('line3');
+            const line4 = document.getElementById('line4');
+            const btnContainer = document.getElementById('btnContainer');
+            const btnZhengdao = document.getElementById('btnZhengdao');
+            const videoOverlay = document.getElementById('videoOverlay');
+            const videoPlayer = document.getElementById('videoPlayer');
+            const btnCloseVideo = document.getElementById('btnCloseVideo');
+            const lightningFlash = document.getElementById('lightningFlash');
+            const audioHint = document.getElementById('audioHint');
+            const particleCanvas = document.getElementById('particleCanvas');
+            const ctx = particleCanvas.getContext('2d');
+
+            // ==================== 文案数据 ====================
+            const linesData = [
+                { el: line1, text: '父母冷我，' },
+                { el: line2, text: '朋友弃我，' },
+                { el: line3, text: '兄长冷我，' },
+                { el: line4, text: '今日我便证道' },
+            ];
+
+            // ==================== 粒子系统 ====================
+            let particles = [];
+            const PARTICLE_COUNT = 160;
+
+            function resizeCanvas() {
+                particleCanvas.width = window.innerWidth;
+                particleCanvas.height = window.innerHeight;
+            }
+            resizeCanvas();
+            window.addEventListener('resize', () => {
+                resizeCanvas();
+                initParticles();
+            });
+
+            function initParticles() {
+                particles = [];
+                for (let i = 0; i < PARTICLE_COUNT; i++) {
+                    particles.push({
+                        x: Math.random() * particleCanvas.width,
+                        y: Math.random() * particleCanvas.height,
+                        size: Math.random() * 2.2 + 0.4,
+                        speedY: Math.random() * 0.6 + 0.15,
+                        speedX: (Math.random() - 0.5) * 0.4,
+                        opacity: Math.random() * 0.7 + 0.2,
+                        flickerSpeed: Math.random() * 0.02 + 0.005,
+                        flickerOffset: Math.random() * Math.PI * 2,
+                        hue: Math.random() < 0.7 ? 38 + Math.random() * 18 : 20 + Math.random() * 10, // gold or reddish
+                    });
+                }
+            }
+            initParticles();
+
+            function animateParticles() {
+                ctx.clearRect(0, 0, particleCanvas.width, particleCanvas.height);
+
+                for (const p of particles) {
+                    // 更新位置
+                    p.y -= p.speedY;
+                    p.x += p.speedX + Math.sin(p.y * 0.003 + p.flickerOffset) * 0.2;
+
+                    // 循环
+                    if (p.y < -10) {
+                        p.y = particleCanvas.height + 10;
+                        p.x = Math.random() * particleCanvas.width;
+                    }
+                    if (p.x < -10) p.x = particleCanvas.width + 10;
+                    if (p.x > particleCanvas.width + 10) p.x = -10;
+
+                    // 闪烁
+                    const flicker = Math.sin(Date.now() * p.flickerSpeed + p.flickerOffset) * 0.35 + 0.65;
+                    const alpha = p.opacity * flicker;
+
+                    // 绘制粒子
+                    const gradient = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size * 2.5);
+                    const hslColor = `hsla(${p.hue}, 80%, 65%, ${alpha})`;
+                    const hslGlow = `hsla(${p.hue}, 90%, 75%, ${alpha * 0.5})`;
+                    gradient.addColorStop(0, hslColor);
+                    gradient.addColorStop(0.5, hslGlow);
+                    gradient.addColorStop(1, 'transparent');
+
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size * 2.5, 0, Math.PI * 2);
+                    ctx.fillStyle = gradient;
+                    ctx.fill();
+
+                    // 内核亮点
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size * 0.7, 0, Math.PI * 2);
+                    ctx.fillStyle = `hsla(${p.hue}, 70%, 90%, ${alpha * 0.9})`;
+                    ctx.fill();
+                }
+
+                requestAnimationFrame(animateParticles);
+            }
+            animateParticles();
+
+            // ==================== 雷电闪烁效果 ====================
+            function triggerLightning() {
+                lightningFlash.classList.add('active');
+                setTimeout(() => lightningFlash.classList.remove('active'), 60 + Math.random() * 80);
+            }
+
+            // 随机雷电
+            function scheduleRandomLightning() {
+                const delay = 3000 + Math.random() * 12000;
+                setTimeout(() => {
+                    // 可能连续闪2-3次
+                    const flashes = Math.floor(Math.random() * 3) + 1;
+                    for (let i = 0; i < flashes; i++) {
+                        setTimeout(triggerLightning, i * 100 + Math.random() * 60);
+                    }
+                    scheduleRandomLightning();
+                }, delay);
+            }
+            scheduleRandomLightning();
+
+            // ==================== 音效系统（短促音效） ====================
+            let audioCtx = null;
+
+            function getAudioContext() {
+                if (!audioCtx) {
+                    try {
+                        audioCtx = new(window.AudioContext || window.webkitAudioContext)();
+                    } catch (e) {
+                        console.warn('Web Audio API 不可用');
+                        return null;
+                    }
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+                return audioCtx;
+            }
+
+            // 短促的"蹦出"音效 - 每个字出现时播放
+            function playCharSound() {
+                const ctx = getAudioContext();
+                if (!ctx) return;
+                try {
+                    const now = ctx.currentTime;
+
+                    // 高频叮铃声
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(1800 + Math.random() * 600, now);
+                    osc.frequency.exponentialRampToValueAtTime(600, now + 0.08);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.12);
+
+                    // 轻微的低音冲击
+                    const osc2 = ctx.createOscillator();
+                    const gain2 = ctx.createGain();
+                    osc2.type = 'triangle';
+                    osc2.frequency.setValueAtTime(120, now);
+                    osc2.frequency.exponentialRampToValueAtTime(40, now + 0.06);
+                    gain2.gain.setValueAtTime(0.05, now);
+                    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    osc2.connect(gain2);
+                    gain2.connect(ctx.destination);
+                    osc2.start(now);
+                    osc2.stop(now + 0.1);
+                } catch (e) {
+                    // 静默处理
+                }
+            }
+
+            // 重低音冲击 - 最后一行文字或按钮出现时
+            function playImpactSound() {
+                const ctx = getAudioContext();
+                if (!ctx) return;
+                try {
+                    const now = ctx.currentTime;
+
+                    // 噪声冲击
+                    const bufferSize = ctx.sampleRate * 0.15;
+                    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+                    }
+                    const noise = ctx.createBufferSource();
+                    noise.buffer = buffer;
+                    const noiseGain = ctx.createGain();
+                    noiseGain.gain.setValueAtTime(0.2, now);
+                    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    const filter = ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(400, now);
+                    noise.connect(filter);
+                    filter.connect(noiseGain);
+                    noiseGain.connect(ctx.destination);
+                    noise.start(now);
+                    noise.stop(now + 0.25);
+
+                    // 低频鼓
+                    const osc = ctx.createOscillator();
+                    const oscGain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(80, now);
+                    osc.frequency.exponentialRampToValueAtTime(25, now + 0.18);
+                    oscGain.gain.setValueAtTime(0.35, now);
+                    oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    osc.connect(oscGain);
+                    oscGain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } catch (e) {}
+            }
+
+            // ==================== 史诗背景音乐生成器 ====================
+            let bgmPlaying = false;
+            let bgmInterval = null;
+            let bgmNodes = [];
+
+            function stopBGM() {
+                bgmPlaying = false;
+                if (bgmInterval) {
+                    clearInterval(bgmInterval);
+                    bgmInterval = null;
+                }
+                // 清理节点
+                bgmNodes.forEach(n => {
+                    try { n.osc.stop(); } catch (e) {}
+                    try { n.source && n.source.stop(); } catch (e) {}
+                });
+                bgmNodes = [];
+            }
+
+            function startBGM() {
+                if (bgmPlaying) return;
+                const ctx = getAudioContext();
+                if (!ctx) return;
+                stopBGM();
+                bgmPlaying = true;
+
+                // BGM 参数
+                const bpm = 125;
+                const beatDuration = 60 / bpm; // 每拍秒数
+                const loopBeats = 8; // 8拍循环
+                const loopDuration = beatDuration * loopBeats; // 约3.84秒
+
+                function scheduleLoop(startTime) {
+                    const now = startTime || ctx.currentTime;
+
+                    // --- 鼓点：每拍一个低音鼓 ---
+                    for (let beat = 0; beat < loopBeats; beat++) {
+                        const t = now + beat * beatDuration;
+
+                        // 强拍（第1、5拍）更重
+                        const isStrong = (beat === 0 || beat === 4);
+                        const drumVol = isStrong ? 0.3 : 0.18;
+
+                        // 低音鼓（正弦波快速下降）
+                        const oscDrum = ctx.createOscillator();
+                        const gainDrum = ctx.createGain();
+                        oscDrum.type = 'sine';
+                        oscDrum.frequency.setValueAtTime(isStrong ? 70 : 55, t);
+                        oscDrum.frequency.exponentialRampToValueAtTime(18, t + 0.14);
+                        gainDrum.gain.setValueAtTime(drumVol, t);
+                        gainDrum.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+                        oscDrum.connect(gainDrum);
+                        gainDrum.connect(ctx.destination);
+                        oscDrum.start(t);
+                        oscDrum.stop(t + 0.22);
+                        bgmNodes.push({ osc: oscDrum });
+
+                        // 噪声层（模拟鼓皮）
+                        const noiseBufSize = Math.floor(ctx.sampleRate * 0.08);
+                        const noiseBuf = ctx.createBuffer(1, noiseBufSize, ctx.sampleRate);
+                        const noiseData = noiseBuf.getChannelData(0);
+                        for (let i = 0; i < noiseBufSize; i++) {
+                            noiseData[i] = (Math.random() * 2 - 1) * Math.exp(-i / (noiseBufSize * 0.2));
+                        }
+                        const noiseSrc = ctx.createBufferSource();
+                        noiseSrc.buffer = noiseBuf;
+                        const noiseGain = ctx.createGain();
+                        noiseGain.gain.setValueAtTime(drumVol * 0.6, t);
+                        noiseGain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+                        const noiseFilter = ctx.createBiquadFilter();
+                        noiseFilter.type = 'lowpass';
+                        noiseFilter.frequency.setValueAtTime(350, t);
+                        noiseSrc.connect(noiseFilter);
+                        noiseFilter.connect(noiseGain);
+                        noiseGain.connect(ctx.destination);
+                        noiseSrc.start(t);
+                        noiseSrc.stop(t + 0.12);
+                        bgmNodes.push({ source: noiseSrc });
+                    }
+
+                    // --- 号角旋律（五声音阶） ---
+                    const melodyNotes = [
+                        // [相对于循环开始的时间(拍), 频率(Hz), 持续时间(拍), 音量]
+                        [0, 392.00, 1.2, 0.22], // G4 (徵) - 强拍
+                        [1.5, 440.00, 0.7, 0.18], // A4 (羽)
+                        [2.2, 523.25, 0.8, 0.20], // C5 (宫)
+                        [3.2, 587.33, 0.6, 0.17], // D5 (商)
+                        [4.0, 659.25, 1.3, 0.24], // E5 (角) - 最强
+                        [5.5, 587.33, 0.6, 0.16], // D5
+                        [6.2, 523.25, 0.7, 0.18], // C5
+                        [7.0, 440.00, 0.9, 0.20], // A4
+                    ];
+
+                    melodyNotes.forEach(([beatOffset, freq, durBeats, vol]) => {
+                        const t = now + beatOffset * beatDuration;
+                        const dur = durBeats * beatDuration;
+
+                        const oscMelody = ctx.createOscillator();
+                        const gainMelody = ctx.createGain();
+                        oscMelody.type = 'sawtooth';
+                        oscMelody.frequency.setValueAtTime(freq, t);
+                        // 轻微颤音
+                        oscMelody.frequency.setValueAtTime(freq, t + 0.05);
+                        oscMelody.frequency.linearRampToValueAtTime(freq * 1.03, t + dur * 0.4);
+                        oscMelody.frequency.linearRampToValueAtTime(freq * 0.98, t + dur * 0.75);
+                        oscMelody.frequency.linearRampToValueAtTime(freq, t + dur);
+
+                        gainMelody.gain.setValueAtTime(0, t);
+                        gainMelody.gain.linearRampToValueAtTime(vol, t + 0.04);
+                        gainMelody.gain.setValueAtTime(vol, t + dur * 0.7);
+                        gainMelody.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+                        const filterMelody = ctx.createBiquadFilter();
+                        filterMelody.type = 'lowpass';
+                        filterMelody.frequency.setValueAtTime(900, t);
+                        filterMelody.Q.setValueAtTime(1.5, t);
+
+                        oscMelody.connect(filterMelody);
+                        filterMelody.connect(gainMelody);
+                        gainMelody.connect(ctx.destination);
+                        oscMelody.start(t);
+                        oscMelody.stop(t + dur + 0.05);
+                        bgmNodes.push({ osc: oscMelody });
+                    });
+
+                    // --- 低音铺垫（持续嗡嗡声） ---
+                    const oscPad = ctx.createOscillator();
+                    const gainPad = ctx.createGain();
+                    oscPad.type = 'sine';
+                    oscPad.frequency.setValueAtTime(65.41, now); // C2 低音
+                    gainPad.gain.setValueAtTime(0.06, now);
+                    gainPad.gain.linearRampToValueAtTime(0.07, now + loopDuration * 0.5);
+                    gainPad.gain.linearRampToValueAtTime(0.06, now + loopDuration);
+                    oscPad.connect(gainPad);
+                    gainPad.connect(ctx.destination);
+                    oscPad.start(now);
+                    oscPad.stop(now + loopDuration + 0.1);
+                    bgmNodes.push({ osc: oscPad });
+
+                    // --- 高频铃铛点缀 ---
+                    const bellTimes = [0.8, 2.8, 4.8, 6.8];
+                    bellTimes.forEach(beatOffset => {
+                        const t = now + beatOffset * beatDuration;
+                        const oscBell = ctx.createOscillator();
+                        const gainBell = ctx.createGain();
+                        oscBell.type = 'sine';
+                        oscBell.frequency.setValueAtTime(1200, t);
+                        oscBell.frequency.exponentialRampToValueAtTime(800, t + 0.25);
+                        gainBell.gain.setValueAtTime(0.04, t);
+                        gainBell.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+                        oscBell.connect(gainBell);
+                        gainBell.connect(ctx.destination);
+                        oscBell.start(t);
+                        oscBell.stop(t + 0.35);
+                        bgmNodes.push({ osc: oscBell });
+                    });
+                }
+
+                // 初始调度
+                const startTime = ctx.currentTime + 0.05;
+                scheduleLoop(startTime);
+
+                // 循环调度
+                bgmInterval = setInterval(() => {
+                    if (!bgmPlaying) {
+                        clearInterval(bgmInterval);
+                        bgmInterval = null;
+                        return;
+                    }
+                    // 清理旧节点（避免内存泄漏）
+                    bgmNodes = bgmNodes.filter(n => {
+                        try {
+                            return n.osc && n.osc.context && n.osc.context.state !== 'closed';
+                        } catch (e) {
+                            return false;
+                        }
+                    });
+                    scheduleLoop(ctx.currentTime + 0.02);
+                }, loopDuration * 1000 - 50);
+            }
+
+            // ==================== 尝试自动启动音频 ====================
+            function tryAutoStartAudio() {
+                const ctx = getAudioContext();
+                if (ctx && ctx.state === 'suspended') {
+                    // 显示提示
+                    audioHint.classList.add('show');
+                    // 监听用户交互来激活
+                    const resumeAudio = async () => {
+                        try {
+                            await ctx.resume();
+                            if (ctx.state === 'running') {
+                                audioHint.classList.remove('show');
+                                if (!bgmPlaying) {
+                                    startBGM();
+                                }
+                                // 移除监听器
+                                document.removeEventListener('click', resumeAudio);
+                                document.removeEventListener('touchstart', resumeAudio);
+                                document.removeEventListener('keydown', resumeAudio);
+                            }
+                        } catch (e) {}
+                    };
+                    document.addEventListener('click', resumeAudio, { once: false });
+                    document.addEventListener('touchstart', resumeAudio, { once: false });
+                    document.addEventListener('keydown', resumeAudio, { once: false });
+
+                    // 也尝试直接resume
+                    ctx.resume().then(() => {
+                        if (ctx.state === 'running') {
+                            audioHint.classList.remove('show');
+                            if (!bgmPlaying) startBGM();
+                        }
+                    }).catch(() => {});
+                } else if (ctx && ctx.state === 'running') {
+                    // 已经可以播放
+                    if (!bgmPlaying) startBGM();
+                }
+            }
+
+            // 页面加载后尝试
+            setTimeout(() => {
+                tryAutoStartAudio();
+            }, 400);
+
+            // ==================== 逐字显示逻辑 ====================
+            function buildCharSpans(text) {
+                const chars = text.split('');
+                return chars.map(ch => {
+                    const span = document.createElement('span');
+                    span.className = 'char';
+                    span.textContent = ch;
+                    return span;
+                });
+            }
+
+            // 初始化：为每行创建字符span
+            const lineCharSpans = [];
+            linesData.forEach((lineData, index) => {
+                const spans = buildCharSpans(lineData.text);
+                lineCharSpans.push(spans);
+                // 清空行元素并添加span
+                lineData.el.innerHTML = '';
+                spans.forEach(span => lineData.el.appendChild(span));
+            });
+
+            // 逐字显示函数
+            function revealChars(lineIndex, charIndex, onComplete) {
+                if (lineIndex >= lineCharSpans.length) {
+                    if (onComplete) onComplete();
+                    return;
+                }
+                const spans = lineCharSpans[lineIndex];
+                if (charIndex >= spans.length) {
+                    // 当前行完成，延迟后开始下一行
+                    const delay = lineIndex === lineCharSpans.length - 1 ? 500 : 280;
+                    setTimeout(() => {
+                        revealChars(lineIndex + 1, 0, onComplete);
+                    }, delay);
+                    return;
+                }
+
+                const span = spans[charIndex];
+                const isLastLine = lineIndex === lineCharSpans.length - 1;
+                const isLastChar = isLastLine && charIndex === spans.length - 1;
+
+                // 先显示字符（带发光）
+                span.classList.add('reveal-flash');
+                playCharSound();
+
+                // 如果是最后一个字的最后一行，触发更强效果
+                if (isLastChar) {
+                    triggerLightning();
+                    setTimeout(() => triggerLightning(), 120);
+                    setTimeout(() => playImpactSound(), 50);
+                }
+                // 每行最后一个字也触发小雷电
+                if (charIndex === spans.length - 1 && !isLastChar) {
+                    triggerLightning();
+                }
+
+                // 短暂延迟后移除闪光，保留revealed状态
+                setTimeout(() => {
+                    span.classList.remove('reveal-flash');
+                    span.classList.add('revealed');
+                }, 120);
+
+                // 下一个字符的延迟
+                const nextDelay = isLastChar ? 180 : (130 + Math.random() * 60);
+                setTimeout(() => {
+                    revealChars(lineIndex, charIndex + 1, onComplete);
+                }, nextDelay);
+            }
+
+            // 开始文字动画
+            function startTextAnimation() {
+                revealChars(0, 0, () => {
+                    // 所有文字显示完毕，显示按钮
+                    setTimeout(() => {
+                        btnContainer.classList.add('visible');
+                        playImpactSound();
+                        triggerLightning();
+                        setTimeout(() => triggerLightning(), 150);
+                        setTimeout(() => triggerLightning(), 350);
+
+                        // 按钮出现时也尝试确保BGM在播放
+                        if (!bgmPlaying) {
+                            tryAutoStartAudio();
+                        }
+                    }, 400);
+                });
+            }
+
+            // 页面加载后稍作延迟开始文字动画
+            setTimeout(() => {
+                startTextAnimation();
+                // 尝试启动音频
+                tryAutoStartAudio();
+            }, 800);
+
+            // ==================== 按钮点击 → 视频弹窗 ====================
+            btnZhengdao.addEventListener('click', () => {
+                // 播放冲击音效
+                playImpactSound();
+                setTimeout(() => playImpactSound(), 180);
+
+                // 显示视频弹窗
+                videoOverlay.classList.add('active');
+                videoPlayer.currentTime = 0;
+                // 尝试自动播放视频
+                const playPromise = videoPlayer.play();
+                if (playPromise !== undefined) {
+                    playPromise.catch(() => {
+                        // 如果自动播放被阻止，用户需要手动点击播放
+                        console.log('视频自动播放被浏览器阻止，请手动点击播放');
+                    });
+                }
+
+                // 暂停BGM（视频有自己的声音）
+                if (bgmPlaying) {
+                    stopBGM();
+                }
+
+                // 雷电效果
+                triggerLightning();
+                setTimeout(() => triggerLightning(), 200);
+                setTimeout(() => triggerLightning(), 400);
+            });
+
+            // ==================== 关闭视频弹窗 ====================
+            function closeVideoModal() {
+                videoPlayer.pause();
+                videoOverlay.classList.remove('active');
+
+                // 恢复BGM
+                if (!bgmPlaying) {
+                    const ctx = getAudioContext();
+                    if (ctx && ctx.state === 'running') {
+                        startBGM();
+                    }
+                }
+            }
+
+            btnCloseVideo.addEventListener('click', closeVideoModal);
+
+            // 点击弹窗背景关闭
+            videoOverlay.addEventListener('click', (e) => {
+                if (e.target === videoOverlay) {
+                    closeVideoModal();
+                }
+            });
+
+            // ESC键关闭
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && videoOverlay.classList.contains('active')) {
+                    closeVideoModal();
+                }
+            });
+
+            // ==================== 视频播放结束处理 ====================
+            videoPlayer.addEventListener('ended', () => {
+                // 视频结束后可以自动关闭或保持
+                // 这里保持打开让用户看到最后一帧，也可以手动关闭
+            });
+
+            // ==================== 全局：点击任意位置尝试激活音频 ====================
+            document.addEventListener('click', function globalAudioUnlock() {
+                const ctx = getAudioContext();
+                if (ctx && ctx.state === 'suspended') {
+                    ctx.resume().then(() => {
+                        if (ctx.state === 'running') {
+                            audioHint.classList.remove('show');
+                            if (!bgmPlaying) startBGM();
+                        }
+                    });
+                }
+                if (ctx && ctx.state === 'running' && !bgmPlaying) {
+                    startBGM();
+                }
+            }, { once: false });
+
+            // ==================== 移动端触摸支持 ====================
+            document.addEventListener('touchstart', function globalTouchUnlock() {
+                const ctx = getAudioContext();
+                if (ctx && ctx.state === 'suspended') {
+                    ctx.resume().then(() => {
+                        if (ctx.state === 'running') {
+                            audioHint.classList.remove('show');
+                            if (!bgmPlaying) startBGM();
+                        }
+                    });
+                }
+                if (ctx && ctx.state === 'running' && !bgmPlaying) {
+                    startBGM();
+                }
+            }, { once: false });
+
+            console.log('⚡ 大道独行 · 证道成帝 ⚡');
+            console.log('🎵 史诗背景音乐已就绪（需用户交互后激活）');
+            console.log('🎬 视频文件路径：./zhengdao.mp4');
+            console.log('💡 提示：请将你的视频文件命名为 zhengdao.mp4 并放在同目录下');
+            console.log('👆 点击页面任意位置即可开启仙乐！');
+        })();
+    </script>
+</body>
+</html>
